@@ -27,7 +27,7 @@ export class User {
     @Column({ type: 'enum', enum: UserRole, default: UserRole.STUDENT })
     role: UserRole;
 
-    @Column({ type: 'bool', default: false })
+    @Column({ name: 'is_active', type: 'bool', default: false })
     isActive: boolean;
 
     @OneToOne(() => StudentProfile, (p) => p.user)
