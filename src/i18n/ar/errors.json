@@ -4,5 +4,13 @@
     "UNAUTHORIZED": "سجل الدخول أولًا",
     "FORBIDDEN": "ليس لديك الصلاحية للقيام بذلك",
     "VALIDATION_FAILED": "هناك حقول بيانات غير صالحة",
-    "INTERNAL": "هناك خطأ ما"
+    "INTERNAL": "هناك خطأ ما",
+    "USER_NOT_FOUND": "المستخدم غير موجود",
+    "NOT_A_STUDENT": "المستخدم ليس بطالب",
+    "PROFILE_NOT_FOUND": "الملف الشخصي غير متواجد",
+    "DUPLICATE_VALUE": "هذه القيمة مستخدمة بالفعل",
+    "COURSE_NOT_FOUND": "الكورس غير موجود",
+    "EMAIL_REQUIRED": "البريد الإلكتروني مطلوب",
+    "EMAIL_TAKEN": "هذا البريد الإلكتروني مستخدم بالفعل",
+    "INVALID_UUID": "تنسيق المعرف غير صالح"
 }

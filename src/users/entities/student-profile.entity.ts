@@ -14,7 +14,7 @@ export class StudentProfile {
     @Column({ name: 'full_name' })
     fullName: string;
 
-    @Column({ name: 'grade_level', nullable: true })
+    @Column({ name: 'grade_level' })
     gradeLevel: string;
 
     @Column({ name: 'parent_phone', nullable: true })

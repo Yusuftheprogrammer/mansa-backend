@@ -50,7 +50,7 @@ export class AuthService {
     }
 
     async login(dto: LoginDto) {
-        const user = await this.users.findOne({ where: { phone: dto.phone } });
+        const user = await this.users.findOne({ where: { phone: dto.phone }, select: { id: true, role: true, isActive: true, passwordHash: true } });
         const ok = user && (await argon2.verify(user.passwordHash, dto.password));
         if (!user || !ok || !user.isActive) {
             throw new UnauthorizedException({ code: 'INVALID_CREDENTIALS', message: 'Invalid phone or password' });

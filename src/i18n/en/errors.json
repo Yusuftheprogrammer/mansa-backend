@@ -1,8 +1,17 @@
 {
-  "PHONE_TAKEN": "This phone number is already registered",
-  "INVALID_CREDENTIALS": "Invalid phone or password",
-  "UNAUTHORIZED": "Please log in first",
-  "FORBIDDEN": "You don't have permission to do this",
-  "VALIDATION_FAILED": "Some fields are invalid",
-  "INTERNAL": "Something went wrong"
+    "PHONE_TAKEN": "This phone number is already in use!",
+    "INVALID_CREDENTIALS": "Invalid phone number or password",
+    "UNAUTHORIZED": "Please log in first",
+    "FORBIDDEN": "You do not have permission to perform this action",
+    "VALIDATION_FAILED": "Some fields contain invalid data",
+    "INTERNAL": "Something went wrong",
+    "USER_NOT_FOUND": "User not found",
+    "NOT_A_STUDENT": "This user is not a student",
+    "PROFILE_NOT_FOUND": "Profile not found",
+    "DUPLICATE_VALUE": "This value is already in use",
+    "COURSE_NOT_FOUND": "Course not found",
+    "EMAIL_REQUIRED": "Email is required",
+    "EMAIL_TAKEN": "This email address is already in use",
+    "INVALID_UUID": "Invalid ID format"
+
 }

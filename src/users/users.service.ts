@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { ListUsersDto } from './schemas/list-users.schema.js';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, Repository } from 'typeorm';
@@ -7,6 +7,7 @@ import { normalizeEgyptPhone } from '../common/phone.js';
 import * as argon2 from 'argon2';
 import type { CreateUserDto, UpdateUserDto } from './schemas/create-user.schema.js';
 import { StudentProfile } from './entities/student-profile.entity.js';
+import { TeacherProfile } from './entities/teacher-profile.entity.js';
 
 const SORT_COLUMNS = { createdAt: 'u.createdAt', phone: 'u.phone' } as const;
 
@@ -57,14 +58,24 @@ export class UsersService {
     }
 
     async create(dto: CreateUserDto) {
+
+
+        if (!dto.email?.trim()) {
+            throw new BadRequestException({
+                code: 'EMAIL_REQUIRED',
+            });
+        }
+
         const passwordHash = await argon2.hash(dto.password);
+
+
 
         try {
             return await this.dataSource.transaction(async (em) => {
                 const user = await em.save(
                     em.create(User, {
                         phone: dto.phone,
-                        email: dto.email ?? null,
+                        email: dto.email,
                         passwordHash,
                         role: dto.role
                     })
@@ -84,23 +95,43 @@ export class UsersService {
                     )
                 }
 
+                if (dto.role === UserRole.TEACHER) {
+                    await em.save(
+                        em.create(TeacherProfile, { user, fullName: dto.fullName, nickname: dto.nickname ?? null }),
+                    );
+                }
+
                 return { id: user.id, phone: user.phone, role: user.role };
 
             });
 
 
         } catch (err) {
-            if ((err as { driverError?: { code?: string } }).driverError?.code === '23505') {
-                throw new ConflictException({ code: 'PHONE_TAKEN' });
+            const dbError = err as {
+                driverError?: {
+                    code?: string;
+                    constraint?: string;
+                };
+            };
+
+            if (dbError.driverError?.code === '23505') {
+                if (dbError.driverError.constraint === 'UQ_users_email') {
+                    throw new ConflictException({ code: 'EMAIL_TAKEN' });
+                }
+
+                if (dbError.driverError.constraint === 'UQ_users_phone') {
+                    throw new ConflictException({ code: 'PHONE_TAKEN' });
+                }
+
+                throw new ConflictException({ code: 'DUPLICATE_VALUE' });
             }
-            throw err;
         }
 
     }
 
     async getOne(param: { id: string }) {
         const user = await this.users.findOne({ where: { id: param.id } });
-        if (!user) throw new NotFoundException({ code: 'NOT_FOUND' });
+        if (!user) throw new NotFoundException({ code: 'USER_NOT_FOUND' });
         return user;
     }
 
@@ -115,10 +146,7 @@ export class UsersService {
                 });
 
                 if (!user) {
-                    throw new NotFoundException({
-                        code: 'custom',
-                        message: 'error.USER_NOT_FOUND',
-                    });
+                    throw new NotFoundException({ code: 'USER_NOT_FOUND' });
                 }
 
                 // Update user fields
@@ -129,7 +157,7 @@ export class UsersService {
                 }
 
                 if (dto.phone !== undefined) {
-                    userUpdate.phone = normalizeEgyptPhone(dto.phone);
+                    userUpdate.phone = dto.phone;
                 }
 
                 if (dto.role !== undefined) {
@@ -169,8 +197,7 @@ export class UsersService {
 
                     if (!profile) {
                         throw new NotFoundException({
-                            code: 'custom',
-                            message: 'error.PROFILE_NOT_FOUND',
+                            code: 'PROFILE_NOT_FOUND',
                         });
                     }
 
@@ -213,7 +240,7 @@ export class UsersService {
 
     async delete(param: { id: string }) {
         const user = await this.users.findOne({ where: { id: param.id } });
-        if (!user) throw new NotFoundException({ message: "errors.USER_NOT_FOUND" });
+        if (!user) throw new NotFoundException({ code: 'USER_NOT_FOUND' });
         await this.users.update(
             { id: param.id },
             { isActive: false },

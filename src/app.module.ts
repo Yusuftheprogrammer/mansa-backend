@@ -27,6 +27,7 @@ import { LessonsModule } from './lessons/lessons.module.js';
 import { AssessmentsModule } from './assessments/assessments.module.js';
 import { ProgressModule } from './progress/progress.module.js';
 import { AuthModule } from './auth/auth.module.js';
+import { GradesModule } from './grades/grades.module.js';
 
 const redisCacheLogger = new Logger('RedisCache');
 
@@ -172,6 +173,8 @@ const redisCacheLogger = new Logger('RedisCache');
     ProgressModule,
 
     AuthModule,
+
+    GradesModule,
   ],
   controllers: [AppController],
   providers: [AppService, { provide: APP_GUARD, useClass: ThrottlerGuard }],

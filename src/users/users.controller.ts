@@ -2,40 +2,43 @@ import { Body, Controller, Delete, Get, Param, Patch, Post, Query } from '@nestj
 import { UsersService } from './users.service.js';
 import { ZodValidationPipe } from '../common/pipes/zod-validation.pipe.js';
 import { type ListUsersDto, listUsersSchema } from './schemas/list-users.schema.js';
-import { Public } from '../auth/decorators/auth.decorator.js';
+import { Public, Roles } from '../auth/decorators/auth.decorator.js';
 import { type CreateUserDto, createUserSchema, type UpdateUserDto, updateUserSchema } from './schemas/create-user.schema.js';
+import { UserRole } from './entities/users.entity.js';
+import { type UuidParamDto, uuidParamSchema } from '../common/schemas/uuid-param.schema.js';
 
 @Controller('users')
 export class UsersController {
 
-    constructor (private readonly usersService: UsersService) {}
+    constructor(private readonly usersService: UsersService) { }
 
-    @Public()
+    @Roles(UserRole.ADMIN)
     @Get()
     getAll(@Query(new ZodValidationPipe(listUsersSchema)) q: ListUsersDto) {
         return this.usersService.getAll(q);
     }
 
-    @Public()
+    @Roles(UserRole.ADMIN)
     @Post()
     create(@Body(new ZodValidationPipe(createUserSchema)) dto: CreateUserDto) {
         return this.usersService.create(dto);
     }
 
-    @Public()
+    @Roles(UserRole.ADMIN)
     @Get(':id')
-    getOne(@Param() param: { id: string }) {
+    getOne(@Param(new ZodValidationPipe(uuidParamSchema)) param: UuidParamDto) {
         return this.usersService.getOne(param);
     }
 
-    @Public()
+    @Roles(UserRole.ADMIN)
     @Patch(':id')
-    update(@Param() param: { id: string }, @Body(new ZodValidationPipe(updateUserSchema)) dto: UpdateUserDto) {
+    update(@Param(new ZodValidationPipe(uuidParamSchema)) param: UuidParamDto, @Body(new ZodValidationPipe(updateUserSchema)) dto: UpdateUserDto) {
         return this.usersService.update(param, dto);
     }
 
+    @Roles(UserRole.ADMIN)
     @Delete()
-    delete(@Param() param: { id: string }) {
+    delete(@Param(new ZodValidationPipe(uuidParamSchema)) param: UuidParamDto) {
         return this.usersService.delete(param);
     }
 

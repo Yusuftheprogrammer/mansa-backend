@@ -1,4 +1,4 @@
-import { Column, CreateDateColumn, Entity, JoinColumn, ManyToMany, PrimaryGeneratedColumn, UpdateDateColumn } from "typeorm";
+import { Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn, UpdateDateColumn } from "typeorm";
 import { User } from "../../users/entities/users.entity.js";
 import type { Relation } from "typeorm";
 
@@ -10,7 +10,7 @@ export class Course {
     @Column({ name: 'teacher_id' })
     teacherId: string;
 
-    @ManyToMany(() => User, { onDelete: 'RESTRICT' })
+    @ManyToOne(() => User, { onDelete: 'RESTRICT' })
     @JoinColumn({ name: 'teacher_id' })
     teacher: Relation<User>;
 

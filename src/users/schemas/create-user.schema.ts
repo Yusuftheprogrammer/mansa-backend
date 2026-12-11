@@ -6,17 +6,23 @@ import { UserRole } from "../entities/users.entity.js";
 const base = z.object({
     phone,
     password: z.string().min(8).max(72),
-    email: z.email().optional()
+    email: z.email({
+        message: "EMAIL_REQUIRED"
+    })
 });
 
 export const createUserSchema = z.discriminatedUnion('role', [
     base.extend({
         role: z.literal(UserRole.STUDENT),
-        fullName: z.string().trim().min(2).max(100),      
+        fullName: z.string().trim().min(2).max(100),
         gradeLevel: z.string().trim().max(50).optional(),
         parentPhone: phone.optional(),
     }),
-    base.extend({ role: z.literal(UserRole.TEACHER) }),  
+    base.extend({
+        role: z.literal(UserRole.TEACHER),
+        fullName: z.string().trim().min(2).max(100),
+        nickname: z.string().trim().min(2).max(100)
+    }),
     base.extend({ role: z.literal(UserRole.ADMIN) }),
 ]);
 
