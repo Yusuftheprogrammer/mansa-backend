@@ -16,12 +16,12 @@ export class User {
     id: string;
 
     @Column({ unique: true })
-    phone: string; // store normalized: +201XXXXXXXXX
+    phone: string; 
 
     @Column({ type: 'varchar', unique: true, nullable: true })
     email: string | null;
 
-    @Column({ name: 'password_hash' })
+    @Column({ name: 'password_hash', select: false })
     passwordHash: string;
 
     @Column({ type: 'enum', enum: UserRole, default: UserRole.STUDENT })
