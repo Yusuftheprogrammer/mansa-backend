@@ -4,7 +4,7 @@ import { normalizeEgyptPhone } from '../../common/phone.js';
 const phone = z.string().transform((v, ctx) => {
   const n = normalizeEgyptPhone(v);
   if (!n) {
-    ctx.addIssue({ code: 'custom', message: 'Invalid Egyptian mobile number' });
+    ctx.addIssue({ code: 'custom', message: 'validation.INVALID_PHONE' });
     return z.NEVER;
   }
   return n;

@@ -138,7 +138,7 @@ const redisCacheLogger = new Logger('RedisCache');
       }),
       resolvers: [
         { use: QueryResolver, options: ['lang'] },
-        { use: HeaderResolver, options: ['x-lang'] },
+        new HeaderResolver(['x-lang']),            
         AcceptLanguageResolver,
       ],
     }),

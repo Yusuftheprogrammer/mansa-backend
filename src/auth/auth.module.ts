@@ -7,6 +7,10 @@ import { User } from '../users/entities/users.entity.js';
 import { StudentProfile } from '../users/entities/student-profile.entity.js';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
+import { APP_FILTER, APP_GUARD } from '@nestjs/core';
+import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
+import { RolesGuard } from './guards/roles-auth.guard.js';
+import { AllExceptionsFilter } from '../common/filters/http-exception.filter.js';
 
 @Module({
     imports: [
@@ -18,9 +22,13 @@ import { AuthService } from './auth.service.js';
                 signOptions: { expiresIn: config.get('JWT_EXPIRES_IN_SECONDS', { infer: true }) },
             })
         }),
-        
+
     ],
     controllers: [AuthController],
-    providers: [AuthService]
+    providers: [AuthService,
+        { provide: APP_GUARD, useClass: JwtAuthGuard },  // 1st: who are you?
+        { provide: APP_GUARD, useClass: RolesGuard },    // 2nd: are you allowed?
+        { provide: APP_FILTER, useClass: AllExceptionsFilter },
+    ]
 })
-export class AuthModule {}
+export class AuthModule { }
