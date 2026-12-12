@@ -6,6 +6,7 @@ import { JwtService } from '@nestjs/jwt';
 import { LoginDto, SignupDto } from './schemas/auth.schema.js';
 import * as argon2 from 'argon2';
 import { StudentProfile } from '../users/entities/student-profile.entity.js';
+import { uniqueViolationCode } from '../common/db-errors.js';
 
 @Injectable()
 export class AuthService {
@@ -21,8 +22,11 @@ export class AuthService {
 
         try {
             const user = await this.dataSource.transaction(async (em) => {
+
+
                 const user = await em.save(em.create(User, {
                     phone: dto.phone,
+                    email: dto.email,
                     passwordHash,
                     role: UserRole.STUDENT
                 }));
@@ -31,7 +35,7 @@ export class AuthService {
                     user,
                     fullName: dto.fullName,
                     gradeLevel: dto.gradeLevel,
-                    parentPhone: dto.parentPhone
+                    parentPhone: dto.parentPhone,
                 }));
 
                 return user;
@@ -41,9 +45,8 @@ export class AuthService {
             return this.issueToken(user);
 
         } catch (err) {
-            if ((err as { driverError?: { code?: string } }).driverError?.code === '23505') {
-                throw new ConflictException({ code: 'PHONE_TAKEN', message: 'Phone already registered' });
-            }
+            const code = uniqueViolationCode(err);
+            if (code) throw new ConflictException({ code });
             throw err;
         }
 

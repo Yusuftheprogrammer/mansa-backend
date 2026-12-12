@@ -12,7 +12,7 @@ export class TeacherProfile {
     fullName: string;
 
     @Column({ nullable: true })
-    nickname: string;
+    nickname: string | null;
 
 
     @OneToOne(() => User, (u) => u.teacherProfile, { onDelete: 'CASCADE' })

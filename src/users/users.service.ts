@@ -8,8 +8,11 @@ import * as argon2 from 'argon2';
 import type { CreateUserDto, UpdateUserDto } from './schemas/create-user.schema.js';
 import { StudentProfile } from './entities/student-profile.entity.js';
 import { TeacherProfile } from './entities/teacher-profile.entity.js';
+import { uniqueViolationCode } from '../common/db-errors.js';
 
 const SORT_COLUMNS = { createdAt: 'u.createdAt', phone: 'u.phone' } as const;
+const defined = <T extends object>(o: T) =>
+    Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as Partial<T>;
 
 @Injectable()
 export class UsersService {
@@ -23,10 +26,12 @@ export class UsersService {
         const qb = this.users
             .createQueryBuilder('u')
             .leftJoin('u.studentProfile', 'sp')
+            .leftJoin('u.teacherProfile', 'tp')
             .select([
                 'u.id', 'u.phone', 'u.email', 'u.role', 'u.isActive', 'u.createdAt',
-                'sp.id', 'sp.fullName', 'sp.gradeLevel'
-            ]);
+                'sp.id', 'sp.fullName', 'sp.gradeLevel',
+                'tp.id', 'tp.fullName', 'tp.nickname',
+            ])
 
         if (q.search) {
             const phone = normalizeEgyptPhone(q.search);
@@ -35,7 +40,7 @@ export class UsersService {
                 qb.andWhere('u.phone = :phone', { phone });
             } else {
                 const s = `%${q.search.replace(/[%_\\]/g, '\\$&')}%`;
-                qb.andWhere('(u.phone ILIKE :s OR sp.fullName ILIKE :s)', { s });
+                qb.andWhere('(u.phone ILIKE :s OR sp.fullName ILIKE :s OR tp.fullName ILIKE :s)', { s });
             }
         }
 
@@ -60,11 +65,7 @@ export class UsersService {
     async create(dto: CreateUserDto) {
 
 
-        if (!dto.email?.trim()) {
-            throw new BadRequestException({
-                code: 'EMAIL_REQUIRED',
-            });
-        }
+
 
         const passwordHash = await argon2.hash(dto.password);
 
@@ -97,7 +98,7 @@ export class UsersService {
 
                 if (dto.role === UserRole.TEACHER) {
                     await em.save(
-                        em.create(TeacherProfile, { user, fullName: dto.fullName, nickname: dto.nickname ?? null }),
+                        em.create(TeacherProfile, { user, fullName: dto.fullName, nickname: dto.nickname }),
                     );
                 }
 
@@ -107,24 +108,9 @@ export class UsersService {
 
 
         } catch (err) {
-            const dbError = err as {
-                driverError?: {
-                    code?: string;
-                    constraint?: string;
-                };
-            };
-
-            if (dbError.driverError?.code === '23505') {
-                if (dbError.driverError.constraint === 'UQ_users_email') {
-                    throw new ConflictException({ code: 'EMAIL_TAKEN' });
-                }
-
-                if (dbError.driverError.constraint === 'UQ_users_phone') {
-                    throw new ConflictException({ code: 'PHONE_TAKEN' });
-                }
-
-                throw new ConflictException({ code: 'DUPLICATE_VALUE' });
-            }
+            const code = uniqueViolationCode(err);
+            if (code) throw new ConflictException({ code });
+            throw err;
         }
 
     }
@@ -139,82 +125,56 @@ export class UsersService {
         try {
             return await this.dataSource.transaction(async (em) => {
                 const users = em.getRepository(User);
-                const profiles = em.getRepository(StudentProfile);
 
-                const user = await users.findOne({
-                    where: { id: param.id },
+                const user = await users.findOne({ where: { id: param.id } });
+                if (!user) throw new NotFoundException({ code: 'USER_NOT_FOUND' });
+
+                // fail early if the request sends fields that don't belong to this role
+                if (user.role !== UserRole.STUDENT && (dto.gradeLevel !== undefined || dto.parentPhone !== undefined)) {
+                    throw new ConflictException({ code: 'NOT_A_STUDENT' });
+                }
+                if (user.role !== UserRole.TEACHER && dto.nickname !== undefined) {
+                    throw new ConflictException({ code: 'NOT_A_TEACHER' });
+                }
+
+                // 1. account fields
+                const userUpdate: Partial<User> = defined({
+                    email: dto.email,
+                    phone: dto.phone,
+                    isActive: dto.isActive,
                 });
-
-                if (!user) {
-                    throw new NotFoundException({ code: 'USER_NOT_FOUND' });
-                }
-
-                // Update user fields
-                const userUpdate: Partial<User> = {};
-
-                if (dto.email !== undefined) {
-                    userUpdate.email = dto.email;
-                }
-
-                if (dto.phone !== undefined) {
-                    userUpdate.phone = dto.phone;
-                }
-
-                if (dto.role !== undefined) {
-                    userUpdate.role = dto.role;
-                }
-
-                if (dto.isActive !== undefined) {
-                    userUpdate.isActive = dto.isActive;
-                }
-
-                if (dto.password !== undefined) {
-                    userUpdate.passwordHash = await argon2.hash(dto.password);
-                }
-
-                users.merge(user, userUpdate);
+                if (dto.password !== undefined) userUpdate.passwordHash = await argon2.hash(dto.password);
 
                 if (Object.keys(userUpdate).length > 0) {
+                    users.merge(user, userUpdate);
                     await users.save(user);
                 }
 
-                // Update student profile only if profile fields are provided
-                const hasProfileFields =
-                    dto.fullName !== undefined ||
-                    dto.gradeLevel !== undefined ||
-                    dto.parentPhone !== undefined;
-
-                if (hasProfileFields) {
-                    if (user.role !== UserRole.STUDENT) {
-                        throw new ConflictException({
-                            code: 'NOT_A_STUDENT',
-                        });
-                    }
-
-                    const profile = await profiles.findOne({
-                        where: { user: { id: user.id } },
+                // 2. profile fields, depending on the role
+                if (user.role === UserRole.STUDENT) {
+                    const changes = defined({
+                        fullName: dto.fullName,
+                        gradeLevel: dto.gradeLevel,
+                        parentPhone: dto.parentPhone,
                     });
-
-                    if (!profile) {
-                        throw new NotFoundException({
-                            code: 'PROFILE_NOT_FOUND',
-                        });
+                    if (Object.keys(changes).length > 0) {
+                        const profiles = em.getRepository(StudentProfile);
+                        const profile = await profiles.findOne({ where: { user: { id: user.id } } });
+                        if (!profile) throw new NotFoundException({ code: 'PROFILE_NOT_FOUND' });
+                        await profiles.save(profiles.merge(profile, changes));
                     }
-
-                    profiles.merge(profile, {
-                        ...(dto.fullName !== undefined && {
-                            fullName: dto.fullName,
-                        }),
-                        ...(dto.gradeLevel !== undefined && {
-                            gradeLevel: dto.gradeLevel,
-                        }),
-                        ...(dto.parentPhone !== undefined && {
-                            parentPhone: dto.parentPhone,
-                        }),
-                    });
-
-                    await profiles.save(profile);
                 }
+
+                if (user.role === UserRole.TEACHER) {
+                    const changes = defined({ fullName: dto.fullName, nickname: dto.nickname });
+                    if (Object.keys(changes).length > 0) {
+                        const profiles = em.getRepository(TeacherProfile);
+                        const profile = await profiles.findOne({ where: { user: { id: user.id } } });
+                        if (!profile) throw new NotFoundException({ code: 'PROFILE_NOT_FOUND' });
+                        await profiles.save(profiles.merge(profile, changes));
+                    }
+                }
+                // ADMIN and PARENT have no profile table yet, so there is nothing more to update
 
                 return {
                     id: user.id,
@@ -225,15 +185,8 @@ export class UsersService {
                 };
             });
         } catch (err) {
-            if (
-                (err as { driverError?: { code?: string } })
-                    .driverError?.code === '23505'
-            ) {
-                throw new ConflictException({
-                    code: 'DUPLICATE_VALUE',
-                });
-            }
-
+            const code = uniqueViolationCode(err);
+            if (code) throw new ConflictException({ code });
             throw err;
         }
     }
@@ -246,10 +199,7 @@ export class UsersService {
             { isActive: false },
         );
 
-        return {
-            message: 'common.USER_DELETED',
-            id: user.id,
-        };
+        return { id: user.id, isActive: false }
     }
 
 }

@@ -16,6 +16,7 @@ export const signupSchema = z.object({
   fullName: z.string().trim().min(2).max(100),
   gradeLevel: z.string().trim().max(50).optional(),
   parentPhone: phone.optional(),
+  email: z.email()
 });
 
 export const loginSchema = z.object({

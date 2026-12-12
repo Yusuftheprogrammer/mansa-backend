@@ -10,8 +10,6 @@
     "PROFILE_NOT_FOUND": "Profile not found",
     "DUPLICATE_VALUE": "This value is already in use",
     "COURSE_NOT_FOUND": "Course not found",
-    "EMAIL_REQUIRED": "Email is required",
     "EMAIL_TAKEN": "This email address is already in use",
     "INVALID_UUID": "Invalid ID format"
-
 }
