@@ -1,4 +1,4 @@
-import { Column, Entity, Index, JoinColumn, ManyToOne, PrimaryGeneratedColumn } from "typeorm";
+import { Column, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn, Unique } from "typeorm";
 import { Lesson } from "./lesson.entity.js";
 import { MediaAsset } from "../../media/entities/media-asset.entity.js";
 import type { Relation } from "typeorm";
@@ -6,7 +6,9 @@ import type { Relation } from "typeorm";
 export enum StationType { VIDEO = 'video', FILE = 'file' }
 
 @Entity('stations')
-@Index(['lessonId', 'position'])
+@Unique('UQ_stations_lesson_position', ['lessonId', 'position'], {
+  deferrable: 'INITIALLY IMMEDIATE',
+})
 export class Station {
   @PrimaryGeneratedColumn('uuid') id: string;
 

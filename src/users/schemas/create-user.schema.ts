@@ -8,7 +8,7 @@ const base = z.object({
     password: z.string().min(8).max(72),
     email: z.email({
         message: "validation.EMAIL_REQUIRED"
-    })
+    }).trim().toLowerCase()
 });
 
 const email = z
@@ -23,7 +23,7 @@ export const createUserSchema = z.discriminatedUnion('role', [
     base.extend({
         role: z.literal(UserRole.STUDENT),
         fullName: z.string().trim().min(2).max(100),
-        gradeLevel: z.string().trim().max(50).optional(),
+        gradeLevel: z.string().trim().max(50),
         parentPhone: phone.optional(),
     }),
     base.extend({

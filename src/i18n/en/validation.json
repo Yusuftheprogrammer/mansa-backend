@@ -1,5 +1,7 @@
 {
     "INVALID_PHONE": "Invalid Egyptian mobile number",
     "EMAIL_REQUIRED": "Email is required",
-    "NOTHING_TO_UPDATE": "There is nothing to update"
+    "NOTHING_TO_UPDATE": "There is nothing to update",
+    "INVALID_UUID": "Invalid ID format",
+    "INVALID_EMAIL": "Invalid email format"
 }

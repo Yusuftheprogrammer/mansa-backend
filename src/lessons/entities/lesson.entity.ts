@@ -1,10 +1,12 @@
-import { Column, CreateDateColumn, Entity, Index, JoinColumn, ManyToOne, OneToMany, PrimaryGeneratedColumn } from "typeorm";
+import { Column, CreateDateColumn, Entity, JoinColumn, ManyToOne, OneToMany, PrimaryGeneratedColumn, Unique } from "typeorm";
 import { Course } from "../../courses/entities/course.entity.js";
 import { Station } from "./station.entity.js";
 import type { Relation } from "typeorm";
 
 @Entity('lessons')
-@Index(['courseId', 'position'])
+@Unique('UQ_lessons_course_position', ['courseId', 'position'], {
+  deferrable: 'INITIALLY IMMEDIATE'
+})
 export class Lesson {
   @PrimaryGeneratedColumn('uuid') id: string;
 
