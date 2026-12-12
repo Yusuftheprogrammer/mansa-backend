@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 export const uuidParamSchema = z.object({
     id: z.uuid({
-        message: 'INVALID_UUID',
+        message: 'errors.INVALID_UUID',
     }),
 });
 

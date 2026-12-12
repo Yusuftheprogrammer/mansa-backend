@@ -37,7 +37,7 @@ export class UsersController {
     }
 
     @Roles(UserRole.ADMIN)
-    @Delete()
+    @Delete(':id')
     delete(@Param(new ZodValidationPipe(uuidParamSchema)) param: UuidParamDto) {
         return this.usersService.delete(param);
     }

@@ -7,7 +7,7 @@ const base = z.object({
     phone,
     password: z.string().min(8).max(72),
     email: z.email({
-        message: "EMAIL_REQUIRED"
+        message: "validation.EMAIL_REQUIRED"
     })
 });
 

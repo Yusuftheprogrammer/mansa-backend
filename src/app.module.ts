@@ -94,7 +94,7 @@ const redisCacheLogger = new Logger('RedisCache');
           ? { rejectUnauthorized: false }
           : false,
         autoLoadEntities: true,
-        synchronize: config.get('NODE_ENV') === "development" ? true : false,
+        synchronize: false,
       }),
     }),
 
