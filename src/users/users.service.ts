@@ -174,7 +174,6 @@ export class UsersService {
                         await profiles.save(profiles.merge(profile, changes));
                     }
                 }
-                // ADMIN and PARENT have no profile table yet, so there is nothing more to update
 
                 return {
                     id: user.id,

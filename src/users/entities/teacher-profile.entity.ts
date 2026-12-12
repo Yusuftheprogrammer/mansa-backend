@@ -11,7 +11,7 @@ export class TeacherProfile {
     @Column({ name: 'full_name' })
     fullName: string;
 
-    @Column({ nullable: true })
+    @Column({ type: 'varchar', nullable: true })
     nickname: string | null;
 
 
